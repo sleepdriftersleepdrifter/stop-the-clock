@@ -110,7 +110,7 @@
     const off = (Math.abs(diff) / 1000).toFixed(3);
     let verdict;
     if (Math.round(Math.abs(diff)) === 0) verdict = "Exactly 10 seconds!";
-    else verdict = `${off}s ${diff < 0 ? "early" : "late"}`;
+    else verdict = `${diff < 0 ? "-" : "+"}${off}s`;
 
     result.innerHTML = "";
     result.append(verdict);
