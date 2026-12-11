@@ -40,12 +40,6 @@
     line-height: 1.4;
   }
   #result:empty { display: none; }
-  #result small {
-    display: block;
-    margin-top: 1rem;
-    font-size: 0.5em;
-    opacity: 0.6;
-  }
 </style>
 </head>
 <body>
@@ -112,11 +106,7 @@
     if (Math.round(Math.abs(diff)) === 0) verdict = "Exactly 10 seconds!";
     else verdict = `${diff < 0 ? "-" : "+"}${off}s`;
 
-    result.innerHTML = "";
-    result.append(verdict);
-    const hint = document.createElement("small");
-    hint.textContent = "Tap to play again";
-    result.append(hint);
+    result.textContent = verdict;
   }
 
   function reset() {
