@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -101,7 +101,8 @@
   function stop(now) {
     state = "stopped";
     cancelAnimationFrame(frame);
-    const elapsed = now - startTime;
+    // Use whole milliseconds so the offset always matches the displayed time.
+    const elapsed = Math.floor(now - startTime);
     const diff = elapsed - TARGET_MS;
 
     body.style.background = "#fff";
@@ -110,7 +111,7 @@
 
     const off = (Math.abs(diff) / 1000).toFixed(3);
     let verdict;
-    if (Math.round(Math.abs(diff)) === 0) verdict = "Exactly 10 seconds!";
+    if (diff === 0) verdict = "Exactly 10 seconds!";
     else verdict = `${diff < 0 ? "-" : "+"}${off}s`;
 
     result.textContent = verdict;

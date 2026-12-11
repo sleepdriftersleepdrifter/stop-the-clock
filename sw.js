@@ -1,5 +1,5 @@
 // Bump CACHE when any cached file changes so installed apps pick up the update.
-const CACHE = "stop-the-clock-v1";
+const CACHE = "stop-the-clock-v2";
 const ASSETS = [
   "./",
   "./index.html",
