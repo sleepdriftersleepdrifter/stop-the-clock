@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<title>Stop the Clock</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #fff;
+    color: #000;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  #clock {
+    font-size: clamp(2.5rem, 16vw, 12rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  #clock.hidden { visibility: hidden; }
+  #result {
+    margin-top: 1.5rem;
+    font-size: clamp(1rem, 5vw, 3rem);
+    text-align: center;
+    line-height: 1.4;
+  }
+  #result:empty { display: none; }
+  #result small {
+    display: block;
+    margin-top: 1rem;
+    font-size: 0.5em;
+    opacity: 0.6;
+  }
+</style>
+</head>
+<body>
+  <div id="clock">00:00.000</div>
+  <div id="result"></div>
+
+<script>
+(() => {
+  const TARGET_MS = 10000;
+  const VISIBLE_MS = 5000;
+  // One fully saturated, lightened hue for each second before the clock vanishes.
+  const COLORS = [0, 60, 120, 200, 280].map(h => `hsl(${h}, 100%, 65%)`);
+
+  const clock = document.getElementById("clock");
+  const result = document.getElementById("result");
+  const body = document.body;
+
+  let state = "ready"; // ready -> running -> stopped -> ready
+  let startTime = 0;
+  let frame = 0;
+
+  const pad = (n, len) => String(n).padStart(len, "0");
+
+  function format(ms) {
+    ms = Math.max(0, Math.floor(ms));
+    const minutes = Math.floor(ms / 60000);
+    const seconds = Math.floor((ms % 60000) / 1000);
+    return `${pad(minutes, 2)}:${pad(seconds, 2)}.${pad(ms % 1000, 3)}`;
+  }
+
+  function tick() {
+    const elapsed = performance.now() - startTime;
+    if (elapsed < VISIBLE_MS) {
+      clock.textContent = format(elapsed);
+      body.style.background = COLORS[Math.floor(elapsed / 1000)];
+      frame = requestAnimationFrame(tick);
+    } else {
+      // Clock keeps running (startTime is kept); it is just no longer shown.
+      body.style.background = "#fff";
+      clock.classList.add("hidden");
+    }
+  }
+
+  function start() {
+    state = "running";
+    result.textContent = "";
+    clock.classList.remove("hidden");
+    startTime = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function stop(now) {
+    state = "stopped";
+    cancelAnimationFrame(frame);
+    const elapsed = now - startTime;
+    const diff = elapsed - TARGET_MS;
+
+    body.style.background = "#fff";
+    clock.classList.remove("hidden");
+    clock.textContent = format(elapsed);
+
+    const off = (Math.abs(diff) / 1000).toFixed(3);
+    let verdict;
+    if (Math.round(Math.abs(diff)) === 0) verdict = "Exactly 10 seconds!";
+    else verdict = `${off}s ${diff < 0 ? "early" : "late"}`;
+
+    result.innerHTML = "";
+    result.append(verdict);
+    const hint = document.createElement("small");
+    hint.textContent = "Tap to play again";
+    result.append(hint);
+  }
+
+  function reset() {
+    state = "ready";
+    result.textContent = "";
+    clock.classList.remove("hidden");
+    clock.textContent = format(0);
+    body.style.background = "#fff";
+  }
+
+  function onTap(e) {
+    const now = performance.now();
+    if (e.type === "keydown") {
+      if (e.code !== "Space" && e.code !== "Enter") return;
+      if (e.repeat) return;
+    }
+    e.preventDefault();
+    if (state === "ready") start();
+    else if (state === "running") stop(now);
+    else reset();
+  }
+
+  window.addEventListener("pointerdown", onTap);
+  window.addEventListener("keydown", onTap);
+})();
+</script>
+</body>
+</html>
