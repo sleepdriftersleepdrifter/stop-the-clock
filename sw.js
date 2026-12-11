@@ -1,5 +1,7 @@
-// Bump CACHE when any cached file changes so installed apps pick up the update.
-const CACHE = "stop-the-clock-v2";
+// The cache is only an offline fallback: every online request revalidates with
+// the server (see fetch handler), so new commits show up on a normal reload
+// without bumping this name.
+const CACHE = "stop-the-clock-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,7 +11,7 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))));
   self.skipWaiting();
 });
 
@@ -22,17 +24,21 @@ self.addEventListener("activate", (event) => {
 });
 
 // Network first so updates show up when online; fall back to cache offline.
+// cache: "no-cache" makes the browser revalidate with the server (a cheap 304
+// when nothing changed) instead of serving its HTTP cache, which GitHub Pages
+// lets go stale for up to 10 minutes after a deploy.
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  const req = event.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(req.url, { cache: "no-cache" })
       .then((res) => {
-        if (res.ok && new URL(event.request.url).origin === location.origin) {
+        if (res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(event.request, copy));
+          caches.open(CACHE).then((c) => c.put(req, copy));
         }
         return res;
       })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }))
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
