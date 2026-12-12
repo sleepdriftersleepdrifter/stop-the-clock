@@ -50,13 +50,14 @@
 </style>
 </head>
 <body>
-  <div id="clock">00:00.000</div>
+  <div id="clock">00.000</div>
   <div id="result"></div>
 
 <script>
 (() => {
   const TARGET_MS = 10000;
   const VISIBLE_MS = 5000;
+  const MAX_MS = 60000; // Give up and stop the clock at one minute.
   // One fully saturated, lightened hue for each second before the clock vanishes.
   const COLORS = [0, 60, 120, 200, 280].map(h => `hsl(${h}, 100%, 65%)`);
 
@@ -67,14 +68,14 @@
   let state = "ready"; // ready -> running -> stopped -> ready
   let startTime = 0;
   let frame = 0;
+  let timeout = 0;
 
   const pad = (n, len) => String(n).padStart(len, "0");
 
   function format(ms) {
     ms = Math.max(0, Math.floor(ms));
-    const minutes = Math.floor(ms / 60000);
-    const seconds = Math.floor((ms % 60000) / 1000);
-    return `${pad(minutes, 2)}:${pad(seconds, 2)}.${pad(ms % 1000, 3)}`;
+    const seconds = Math.floor(ms / 1000);
+    return `${pad(seconds, 2)}.${pad(ms % 1000, 3)}`;
   }
 
   function tick() {
@@ -96,13 +97,15 @@
     clock.classList.remove("hidden");
     startTime = performance.now();
     frame = requestAnimationFrame(tick);
+    timeout = setTimeout(() => stop(startTime + MAX_MS), MAX_MS);
   }
 
   function stop(now) {
     state = "stopped";
     cancelAnimationFrame(frame);
+    clearTimeout(timeout);
     // Use whole milliseconds so the offset always matches the displayed time.
-    const elapsed = Math.floor(now - startTime);
+    const elapsed = Math.min(MAX_MS, Math.floor(now - startTime));
     const diff = elapsed - TARGET_MS;
 
     body.style.background = "#fff";
